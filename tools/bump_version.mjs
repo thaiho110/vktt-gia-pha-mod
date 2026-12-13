@@ -57,6 +57,18 @@ export function nextVersion(current, kind) {
   return `${ma}.${mi}.${pa + 1}`;
 }
 
+// Before the first tag: the version mod.yaml had just before the oldest release commit, or null when no
+// release commit exists. The release is only tagged once main publishes it, so without this "auto" would
+// bump the already bumped version again on every push to beta.
+export function versionBeforeFirstRelease() {
+  try {
+    const first = git('log', '--reverse', '--format=%H %s').split('\n').find((l) => / chore\(release\)/.test(l));
+    if (!first) return null;
+    const m = git('show', first.split(' ')[0] + '^:mod.yaml').match(/^version:\s*['"]?([\d.]+)['"]?\s*$/m);
+    return m ? m[1] : null;
+  } catch (e) { return null; }
+}
+
 export function currentVersion() {
   const m = read('mod.yaml').match(/^version:\s*['"]?([\d.]+)['"]?\s*$/m);
   if (!m) throw new Error('mod.yaml has no version');
@@ -84,7 +96,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const sinceIdx = process.argv.indexOf('--since');
   const since = sinceIdx > 0 ? process.argv[sinceIdx + 1] : lastTag();
   // "auto" counts from the last release, so re-running it on an already bumped beta gives the same version.
-  const from = arg === 'auto' && since && sinceIdx < 0 ? since.slice(1) : currentVersion();
+  const fromRelease = arg === 'auto' && sinceIdx < 0 ? (since ? since.slice(1) : versionBeforeFirstRelease()) : null;
+  const from = fromRelease || currentVersion();
   let kind = arg;
   if (arg === 'auto') {
     const commits = commitsSince(since);
