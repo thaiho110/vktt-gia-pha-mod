@@ -252,3 +252,55 @@ test('death attaches the family and leaves the heirloom', async () => {
   assert.equal(life.familyId, 'f1');
   assert.equal(life.heirloom.itemId, 'item.kiem_sat');
 });
+
+test('appendLog keeps a fourth identical line while the log is not full', () => {
+  const rec = newLifeRecord(baseRun(), {}, null);
+  const A = { nam: 1, text: 'A' };
+  const B = { nam: 2, text: 'B' };
+  appendLog(rec, [A, B, B, B]);
+  assert.equal(appendLog(rec, [A, B, B, B, B]), 1);
+  assert.equal(rec.entries.length, 5);
+});
+
+test('appendLog after the game rolled back to an older save does not duplicate', () => {
+  const rec = newLifeRecord(baseRun(), {}, null);
+  appendLog(rec, logOf(0, 10));
+  rec.milestones.push({ nam: 9, age: 1, kind: 'realm', text: 'x' }, { nam: 3, age: 1, kind: 'realm', text: 'y' });
+  appendLog(rec, logOf(0, 8));
+  assert.deepEqual(rec.entries.map((e) => e.nam), [0, 1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(rec.milestones.map((m) => m.nam), [3], 'milestones after the rollback are dropped');
+  assert.equal(appendLog(rec, logOf(0, 9)), 1);
+});
+
+test('appendLog that loses its place adds only newer years', () => {
+  const rec = newLifeRecord(baseRun(), {}, null);
+  appendLog(rec, logOf(0, 10));
+  const rewritten = logOf(0, 11).map((e) => (e.nam >= 7 && e.nam <= 9 ? { ...e, text: e.text + ' (sửa)' } : e));
+  assert.equal(appendLog(rec, rewritten), 1);
+  assert.equal(rec.entries.length, 11);
+});
+
+test('a death undone by a rollback reopens the life and gives the mark back', async () => {
+  const store = await createStore('memory');
+  const content = { items: new Map([['item.kiem_sat', { ten: 'Kiếm sắt', pham_cap: 1 }]]) };
+  const r = createRecorder({ store, content, schedule: () => 0, cancel: () => {} });
+  const run = baseRun({ log: logOf(0, 5) });
+  run.nhanVat.tuiDo = { 'item.kiem_sat': 1 };
+  await r.onState({ run, meta: { kiep: 0 } });
+  const index = await store.get('save:s1');
+  index.mark = 'item.kiem_sat';
+  await store.put('save:s1', index);
+  const lineage = { surname: 'Lâm', kiep: 1, founder: 'Lâm Phong', slot: 'slot.a', size: 2, bestRealm: 1, names: [] };
+  await r.onState({ run: { ...run, log: logOf(0, 6), ketThuc: { lyDo: 'het_tho', nam: 105 } }, meta: { kiep: 1, lineages: [lineage] } });
+  await r.idle();
+  assert.equal((await store.get('save:s1')).pendingHeirloom.itemId, 'item.kiem_sat');
+  await r.onState({ run: { ...run, log: logOf(0, 4) }, meta: { kiep: 0 } });
+  await r.idle();
+  const life = r.getCurrent().rec;
+  assert.equal(life.status, 'living');
+  assert.equal(life.end, null);
+  assert.equal(life.entries.length, 4);
+  const after = await store.get('save:s1');
+  assert.equal(after.mark, 'item.kiem_sat');
+  assert.equal(after.pendingHeirloom, null);
+});

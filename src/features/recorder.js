@@ -89,6 +89,17 @@ export function createRecorder({ store, content, names, addressOf, schedule = se
     if (kind === 'none' && !(current && run && current.rec.kiep !== run.kiep)) return;
     if (!current || current.rec.kiep !== run.kiep) await startLife(state);
     const rec = current.rec;
+    if (rec.status === 'ended' && !run.ketThuc) {
+      // The game went back to a save from before this death (reload): the life goes on.
+      const index = (await store.get(saveKey(current.saveId))) || emptySaveIndex(current.saveId);
+      if (rec.heirloom) index.mark = rec.heirloom.itemId;
+      if (index.pendingHeirloom && index.pendingHeirloom.fromKiep === rec.kiep) index.pendingHeirloom = null;
+      await store.put(saveKey(current.saveId), index);
+      rec.status = 'living';
+      rec.end = null;
+      rec.heirloom = null;
+      current.snap = null;
+    }
     if (rec.status === 'ended') return;
     appendLog(rec, run.log);
     const snap = snapshotOf(run);

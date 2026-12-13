@@ -11,11 +11,15 @@ const families = (index) => (isObj(index) && isObj(index.families) ? index.famil
 const nextId = (index) => 'f' + (Object.keys(families(index)).length + 1);
 const addUnique = (list, values) => [...new Set([...(list || []), ...values])];
 
+// A lineage belongs to a family when it was left by one of its lives, or by its founder (who may be a life
+// from before the mod: an adopted family's founder is not among its recorded lives).
+const holdsLineage = (fam, l) => fam.surname === l.surname && ((fam.lives || []).includes(l.kiep) || fam.founderKiep === l.kiep);
+
 /** The family a lineage belongs to (an existing id, or a new one not yet created). */
 export function familyIdFor(index, lineage, bornInto) {
   const fams = families(index);
   if (bornInto && fams[bornInto] && fams[bornInto].surname === lineage.surname) return bornInto;
-  const same = Object.values(fams).find((f) => f.surname === lineage.surname && (f.lives || []).includes(lineage.kiep));
+  const same = Object.values(fams).find((f) => holdsLineage(f, lineage));
   return same ? same.id : nextId(index);
 }
 
@@ -73,7 +77,7 @@ export function candidateFamilies(run, index) {
     const hit = overlay.find(([, f]) => isObj(f) && f.origin === 'lineage' && f.lineage === i && f.kind === 'clan');
     if (!hit) return;
     const [factionKey, f] = hit;
-    const known = Object.values(families(index)).find((fam) => fam.surname === seed.surname && (fam.lives || []).includes(seed.kiep));
+    const known = Object.values(families(index)).find((fam) => holdsLineage(fam, seed));
     const familyId = known ? known.id : null;
     const pending = isObj(index) ? index.pendingHeirloom : null;
     // Each death of a family member leaves its own lineage (and the game spawns each): show the family once,

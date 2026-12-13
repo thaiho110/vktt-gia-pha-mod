@@ -159,3 +159,24 @@ test('candidateFamilies shows one entry per recorded family, the newest lineage'
   assert.equal(list[0].home, 'slot.new');
   assert.equal(list[0].founderName, 'Trần Một', 'the family founder, not the latest lineage founder');
 });
+
+test('an adopted family (ancestor unknown) is offered once next generation, with its heirloom', () => {
+  const index = emptySaveIndex('s1');
+  const first = candidateFamilies({ kiep: 5, lineageSeeds: [clan(3, 'Trần Cũ')], factionOverlay: { a: { kind: 'clan', name: 'Trần gia', origin: 'lineage', lineage: 0, slot: 's' } } }, index);
+  const id = adoptCandidate(index, first[0]);
+  index.families[id].lives.push(5);
+  index.pendingHeirloom = { itemId: 'item.kiem_sat', name: 'Kiếm sắt', grade: 1, familyId: id, fromKiep: 5 };
+  const run6 = {
+    kiep: 6,
+    lineageSeeds: [clan(3, 'Trần Cũ')],
+    factionOverlay: { a: { kind: 'clan', name: 'Trần gia', origin: 'lineage', lineage: 0, slot: 's' } },
+  };
+  const list = candidateFamilies(run6, index);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].familyId, id);
+  assert.equal(list[0].heirloom.itemId, 'item.kiem_sat');
+  run6.lineageSeeds = [clan(5, 'Trần Năm'), clan(3, 'Trần Cũ')];
+  run6.factionOverlay.b = { kind: 'clan', name: 'Trần gia', origin: 'lineage', lineage: 1, slot: 's' };
+  run6.factionOverlay.a.lineage = 0;
+  assert.equal(candidateFamilies(run6, index).length, 1, 'both lineages of the same family merge');
+});

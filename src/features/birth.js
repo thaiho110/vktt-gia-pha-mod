@@ -13,6 +13,11 @@ import { getCurrent, getRecorder, whenRecorder, loadSaveIndex, updateSaveIndex }
 
 const PANEL_ID = 'sinh_vao';
 let lastBirth = null; // { error, line } of the latest gpBirth run
+// gpBirth runs only when acceptBirth asked for it, once per life: { kiep, heirloomId } set just before the
+// call and used up by it (with the in-flight guard and births[kiep], once per life). A direct modAction (console, another mod) changes nothing, and never grants an item.
+let authorized = null;
+let inFlight = false;
+export const MSG_NOT_ASKED = 'Gia Phả: không có lệnh sinh vào gia tộc.';
 
 function placeName(slot) {
   try { return env.TT.game.env.world.info(slot).ten || slot; } catch (e) { return slot || ''; }
@@ -33,6 +38,13 @@ export async function currentCandidates() {
 
 /** Be born into cand. Returns '' or the reason it did not happen (also toasted). */
 export async function acceptBirth(cand) {
+  // A second click while the first is still working is ignored (checked before any await).
+  if (inFlight) return 'Đang xử lý.';
+  inFlight = true;
+  try { return await acceptOnce(cand); } finally { inFlight = false; }
+}
+
+async function acceptOnce(cand) {
   const run = getRun();
   const index = await loadSaveIndex();
   if (!run || !index) { toast('Gia Phả chưa sẵn sàng.'); return 'Gia Phả chưa sẵn sàng.'; }
@@ -46,6 +58,7 @@ export async function acceptBirth(cand) {
   // The birth line is rewritten: the recorder re-reads this short log from the start.
   await recorder.editCurrent((rec) => { rec.entries = []; rec.cursor = { n: 0, lastNam: 0, lastText: '', tail: [] }; });
   lastBirth = null;
+  authorized = { kiep, heirloomId };
   const r = callAction('gpBirth', {
     familyId, surname: cand.surname, name: cand.name, home: cand.home, homeName: placeName(cand.home),
     heirloomId, founderName: cand.founderName,
@@ -148,7 +161,15 @@ export const birthFeature = {
   title: '👶 Sinh vào gia tộc',
   actions: {
     gpBirth(actEnv, arg) {
-      lastBirth = applyBirth(actEnv.run, arg, actEnv.content);
+      const auth = authorized;
+      authorized = null;
+      const kiep = actEnv.run && actEnv.run.kiep;
+      if (!auth || auth.kiep !== kiep) {
+        lastBirth = { error: MSG_NOT_ASKED, line: '' };
+        logRecord(MSG_NOT_ASKED);
+        return '';
+      }
+      lastBirth = applyBirth(actEnv.run, { ...arg, heirloomId: auth.heirloomId }, actEnv.content);
       if (lastBirth.error) { logRecord(lastBirth.error); return ''; }
       // The handler gets the game's own context: open the fog around the new home as a new life does.
       try {

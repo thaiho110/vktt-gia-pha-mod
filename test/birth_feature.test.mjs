@@ -95,3 +95,20 @@ test('the panel mounts in and out of the birth moment', async () => {
   await new Promise((res) => setTimeout(res, 5));
   off();
 });
+
+test('a double click gives the heirloom once', async () => {
+  const { g } = await setup();
+  const [cand] = await currentCandidates();
+  const results = await Promise.all([acceptBirth(cand), acceptBirth(cand)]);
+  assert.equal(results.filter((r) => r === '').length, 1);
+  const run = g.tt.state().run;
+  assert.equal(run.nhanVat.tuiDo['item.kiem_sat'], 1);
+  assert.equal(run.log.filter((e) => e.text.startsWith('Sinh ra trong')).length, 1);
+});
+
+test('gpBirth called directly (console, another mod) changes nothing', async () => {
+  const { g } = await setup();
+  const before = structuredClone(g.tt.state().run);
+  g.tt.game.modAction('gia_pha', 'gpBirth', { surname: 'Trần', name: 'Trần gia', home: 'slot.9', heirloomId: 'item.kiem_sat', founderName: 'X' });
+  assert.deepEqual(g.tt.state().run, before);
+});

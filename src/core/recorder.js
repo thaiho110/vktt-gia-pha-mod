@@ -46,43 +46,68 @@ export function newLifeRecord(run, content, bornInto) {
 
 const keyOf = (e) => e.nam + '\u0001' + e.text;
 
-/** Append the log entries not seen yet. Returns how many were added. */
+const LOG_CAP = 200; // the game keeps the newest 200 log entries
+
+const matchesAt = (valid, i, tail) => {
+  if (i < 0) return false;
+  for (let j = 0; j < tail.length && i - j >= 0; j++) {
+    if (keyOf(valid[i - j]) !== tail[tail.length - 1 - j]) return false;
+  }
+  return true;
+};
+
+/**
+ * Append the log entries not seen yet. Returns how many were added.
+ * The game only appends to its log (and drops the oldest past 200), so while the log is not full the
+ * previous length says exactly where the new entries start. Past 200, the remembered tail finds the place.
+ * If the place is lost: a log whose newest year is older than ours is a game save older than the record
+ * (a rollback): the record drops what the game no longer has and re-reads the visible log. Otherwise only
+ * years after our last entry are added.
+ */
 export function appendLog(rec, log) {
   if (!Array.isArray(log)) return 0;
   const valid = log.filter((e) => isObj(e) && typeof e.text === 'string');
   if (!valid.length) return 0;
-  const tail = (rec.cursor && rec.cursor.tail) || [];
+  const cur = rec.cursor || {};
+  const tail = cur.tail || [];
   let start = 0;
   if (tail.length) {
-    // The newest position i where the entries up to i match our remembered tail (an older part may be trimmed).
     start = -1;
-    for (let i = valid.length - 1; i >= 0 && start < 0; i--) {
-      let ok = true;
-      for (let j = 0; j < tail.length && i - j >= 0; j++) {
-        if (keyOf(valid[i - j]) !== tail[tail.length - 1 - j]) { ok = false; break; }
+    const prevLen = Number(cur.len) || 0;
+    if (prevLen && valid.length < LOG_CAP && valid.length >= prevLen && matchesAt(valid, prevLen - 1, tail)) start = prevLen;
+    for (let i = valid.length - 1; i >= 0 && start < 0; i--) if (matchesAt(valid, i, tail)) start = i + 1;
+    if (start < 0) {
+      const newest = Math.max(...valid.map((e) => num(e.nam)));
+      if (newest < num(cur.lastNam)) {
+        const from = num(valid[0].nam);
+        rec.entries = rec.entries.filter((e) => e.nam < from);
+        rec.milestones = (rec.milestones || []).filter((m) => m.nam <= newest);
+        start = 0;
+      } else {
+        start = valid.findIndex((e) => num(e.nam) > num(cur.lastNam));
+        if (start < 0) start = valid.length;
       }
-      if (ok) start = i + 1;
     }
-    if (start < 0) start = 0; // more new entries than the game keeps: everything visible is new
   }
   const added = valid.slice(start);
   for (const e of added) {
     const entry = { nam: num(e.nam), text: e.text };
     if (isObj(e.msg) && typeof e.msg.k === 'string') {
       entry.k = e.msg.k;
-      if (e.msg.p !== undefined) entry.p = e.msg.p;
+      if (e.msg.p !== undefined) {
+        try { entry.p = structuredClone(e.msg.p); } catch (err) { /* not cloneable: keep the text only */ }
+      }
     }
     rec.entries.push(entry);
   }
-  if (added.length) {
-    const last = rec.entries[rec.entries.length - 1];
-    rec.cursor = {
-      n: rec.entries.length,
-      lastNam: last.nam,
-      lastText: last.text,
-      tail: valid.slice(-TAIL).map((e) => keyOf({ nam: num(e.nam), text: e.text })),
-    };
-  }
+  const last = rec.entries[rec.entries.length - 1];
+  rec.cursor = {
+    n: rec.entries.length,
+    lastNam: last ? last.nam : 0,
+    lastText: last ? last.text : '',
+    tail: valid.slice(-TAIL).map((e) => keyOf({ nam: num(e.nam), text: e.text })),
+    len: valid.length,
+  };
   return added.length;
 }
 
@@ -229,5 +254,5 @@ export function classify(prev, run) {
   const same = prev && prev.kiep === run.kiep;
   if (run.ketThuc) return same && prev.ended ? 'none' : 'died';
   if (!same) return 'newLife';
-  return prev.ended ? 'none' : 'continue';
+  return 'continue'; // also when the record ended but the game no longer has the death (a rollback)
 }
