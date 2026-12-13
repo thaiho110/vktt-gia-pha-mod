@@ -15,7 +15,10 @@ Plan: `docs/superpowers/plans/2026-12-13-family-saga.md`.
 
 ## Commands
 
-- `npm test` — check + unit + smoke. Must pass before every commit.
+- `npm test` — check + unit tests with coverage + smoke. Must pass before every commit.
+- `npm run coverage` — unit tests with Node's built-in coverage; fails under lines 95 %, branches 75 %,
+  functions 90 % (`test/` excluded). Writes `lcov.info` (git-ignored). `npm run unit` runs the tests without it.
+- New code comes with tests; raise the thresholds when coverage goes up, never lower them to make a change pass.
 - `npm run build` — `gia_pha.zip` to import in the game.
 - `DEV_PORT=<port> npm run dev` — push the mod into a game tab opened with remote debugging.
 

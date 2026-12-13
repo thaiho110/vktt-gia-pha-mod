@@ -46,3 +46,33 @@ test('falls back to memory when IndexedDB is missing', async () => {
   assert.equal(s.kind, 'memory');
   assert.equal(fired, 1);
 });
+
+import { installFakeIndexedDB } from './fake_idb.mjs';
+
+test('IndexedDB store round-trips and lists keys by prefix', async () => {
+  const remove = installFakeIndexedDB();
+  try {
+    let fired = 0;
+    const s = await createStore('idb', { onFallback: () => { fired++; } });
+    assert.equal(s.kind, 'idb');
+    await s.put('life:s1:1', { kiep: 1 });
+    await s.put('life:s1:2', { kiep: 2 });
+    await s.put('save:s1', { saveId: 's1' });
+    assert.deepEqual(await s.get('life:s1:2'), { kiep: 2 });
+    assert.deepEqual(await s.keys('life:'), ['life:s1:1', 'life:s1:2']);
+    assert.equal(fired, 0);
+  } finally { remove(); }
+});
+
+test('a full IndexedDB switches to memory once and keeps the write', async () => {
+  const remove = installFakeIndexedDB({ failPut: true });
+  try {
+    let fired = 0;
+    const s = await createStore('idb', { onFallback: () => { fired++; } });
+    await s.put('profile', { current: 's1' });
+    await s.put('profile', { current: 's2' });
+    assert.equal(s.kind, 'memory');
+    assert.equal(fired, 1);
+    assert.deepEqual(await s.get('profile'), { current: 's2' });
+  } finally { remove(); }
+});

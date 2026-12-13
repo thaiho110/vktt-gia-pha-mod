@@ -55,3 +55,39 @@ test('the panel seals the living life and lists the ended one', async () => {
   assert.match(textOf(el), /Tải JSON/, 'the clicks end on the export tab');
   off();
 });
+
+const clickText = async (g, text) => {
+  const hit = g.clicks.filter(([t]) => t === text).pop();
+  assert.ok(hit, 'button ' + text);
+  hit[1]();
+  await tick();
+};
+
+test('a life page shows the summary, family, people and the full log on demand', async () => {
+  const g = await setup();
+  const copied = [];
+  Object.defineProperty(globalThis, 'navigator', { value: { clipboard: { writeText: async (t) => { copied.push(t); } } }, configurable: true });
+  const el = g.el('panel');
+  const off = chronicleFeature.mount(el, g.tt);
+  await tick();
+  await clickText(g, 'Xem');
+  let t = textOf(el);
+  assert.match(t, /Kiếp 1: Trần Một, Nông dân/);
+  assert.match(t, /Dòng họ Trần gia/);
+  assert.match(t, /Gia bảo để lại Kiếm sắt/);
+  assert.match(t, /50 tuổi · Đột phá Trúc Cơ/);
+  assert.match(t, /Trần Lão · con · gọi là "phụ thân"/);
+  assert.doesNotMatch(t, /Học chữ/);
+  await clickText(g, 'Xem toàn bộ nhật ký');
+  assert.match(textOf(el), /10 tuổi · Học chữ\./);
+  await clickText(g, 'Chép đời này');
+  await tick();
+  assert.match(copied[0], /Trần Một — Kiếp 1/);
+  await clickText(g, 'Gia phả');
+  assert.match(textOf(el), /1\. Kiếp 1: Trần Một, người lập họ/);
+  await clickText(g, 'Chép Trần gia');
+  await tick();
+  assert.match(copied[1], /Trần gia/);
+  off();
+  delete globalThis.navigator;
+});

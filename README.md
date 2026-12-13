@@ -57,4 +57,5 @@ Trainer and Hỗ Trợ Tân Thủ. Back up from **📜 Gia Phả → Xuất → 
 
 Install: download `gia_pha.zip` → **Settings → Mods** in the game → install the zip → enable the mod.
 
-Development: `npm install`, `npm test`, `npm run build`. See `CLAUDE.md`.
+Development: `npm install`, `npm test` (static check, unit tests with coverage minimums, smoke test), `npm run build`.
+See `CLAUDE.md`.

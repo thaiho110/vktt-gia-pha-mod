@@ -7,8 +7,9 @@
   "scripts": {
     "check": "node tools/check.mjs",
     "unit": "node --test \"test/*.test.mjs\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-exclude=\"test/**\" --test-coverage-lines=95 --test-coverage-branches=75 --test-coverage-functions=90 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info \"test/*.test.mjs\"",
     "smoke": "node tools/smoke.mjs",
-    "test": "npm run check && npm run unit && npm run smoke",
+    "test": "npm run check && npm run coverage && npm run smoke",
     "build": "node tools/build_zip.mjs",
     "dev": "node tools/dev_reload.mjs"
   },

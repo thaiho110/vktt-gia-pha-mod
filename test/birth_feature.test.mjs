@@ -112,3 +112,24 @@ test('gpBirth called directly (console, another mod) changes nothing', async () 
   g.tt.game.modAction('gia_pha', 'gpBirth', { surname: 'Trần', name: 'Trần gia', home: 'slot.9', heirloomId: 'item.kiem_sat', founderName: 'X' });
   assert.deepEqual(g.tt.state().run, before);
 });
+
+test('the prompt opens by itself once at the birth moment', async () => {
+  const { g } = await setup();
+  const opened = [];
+  g.mod.ui.openPanel = (id) => opened.push(id);
+  birthFeature.ready(g.tt, g.mod);
+  await new Promise((r) => setTimeout(r, 10));
+  g.setState({ ...g.tt.state() }); // more state changes at the same moment do not reopen it
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(opened, ['sinh_vao']);
+});
+
+test('the prompt does not open once the choice is made', async () => {
+  const { g } = await setup();
+  await declineBirth();
+  const opened = [];
+  g.mod.ui.openPanel = (id) => opened.push(id);
+  birthFeature.ready(g.tt, g.mod);
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(opened, []);
+});
