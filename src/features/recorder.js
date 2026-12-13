@@ -132,6 +132,28 @@ export function getRecorder() {
   return active;
 }
 
+/** Tests only: use this recorder instead of the one ready() makes. */
+export function setRecorder(r) {
+  active = r;
+}
+
+/** The SaveIndex of the save being recorded, or null. */
+export async function loadSaveIndex() {
+  const cur = getCurrent();
+  if (!cur) return null;
+  return (await active.store.get(saveKey(cur.saveId))) || emptySaveIndex(cur.saveId);
+}
+
+/** Change the SaveIndex of the save being recorded: edit(index) mutates it; returns the saved index. */
+export async function updateSaveIndex(edit) {
+  const cur = getCurrent();
+  if (!cur) return null;
+  const index = (await active.store.get(saveKey(cur.saveId))) || emptySaveIndex(cur.saveId);
+  edit(index);
+  await active.store.put(saveKey(cur.saveId), index);
+  return index;
+}
+
 function gameNames(tt) {
   return {
     realmName: (realm, stage) => {
