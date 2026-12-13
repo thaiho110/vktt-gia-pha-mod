@@ -1,0 +1,98 @@
+name: Publish release
+
+# Every push to main is a merged "Release vX.Y.Z" PR from beta: tag the version in mod.yaml on that
+# commit and publish the GitHub release (gia_pha.zip + docs/releases/vX.Y.Z.md).
+# Does nothing when the tag already exists. By hand: rebuild the release of an existing tag.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to rebuild, e.g. v1.0.0
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Tag + GitHub release
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INPUT_TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Tag the release
+        id: tag
+        run: |
+          git fetch --tags --force
+          if [ -n "$INPUT_TAG" ]; then
+            git rev-parse -q --verify "refs/tags/$INPUT_TAG" > /dev/null || { echo "::error::tag $INPUT_TAG not found"; exit 1; }
+            echo "tag=$INPUT_TAG" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          TAG="v$(node -e "import('./tools/bump_version.mjs').then((m) => console.log(m.currentVersion()))")"
+          if git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then echo "$TAG is already released."; exit 0; fi
+          [ -f "docs/releases/$TAG.md" ] || { echo "::error::docs/releases/$TAG.md is missing: merge the release PR into beta first"; exit 1; }
+          npm run check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Gia Phả $TAG"
+          git push origin "$TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Build zip from the tag
+        if: steps.tag.outputs.tag != ''
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          git worktree add -q "$RUNNER_TEMP/rel" "$TAG"
+          node "$RUNNER_TEMP/rel/tools/build_zip.mjs"
+          cp "$RUNNER_TEMP/rel/gia_pha.zip" .
+          git show "$TAG:docs/releases/$TAG.md" > "$RUNNER_TEMP/notes.md"
+      - name: Publish GitHub release
+        if: steps.tag.outputs.tag != ''
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          # Only the highest version is "Latest" (rebuilding an old tag must not steal it).
+          HIGHEST=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n 1)
+          LATEST=$([ "$TAG" = "$HIGHEST" ] && echo true || echo false)
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --title "Gia Phả $TAG" --latest=$LATEST
+            gh release upload "$TAG" gia_pha.zip --clobber
+          else
+            gh release create "$TAG" gia_pha.zip --title "Gia Phả $TAG" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag --latest=$LATEST
+          fi
+          echo "### Published $TAG" >> "$GITHUB_STEP_SUMMARY"
+      - name: Update the dist branch (install from link)
+        if: steps.tag.outputs.tag != ''
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          # Players can install https://raw.githubusercontent.com/<repo>/dist/gia_pha.zip from the game's
+          # Mods menu ("Cài từ link"); the game's own "Kiểm bản mới" button then finds new releases.
+          # Only the highest version goes there.
+          HIGHEST=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n 1)
+          [ "$TAG" = "$HIGHEST" ] || { echo "$TAG is not the latest release; dist unchanged."; exit 0; }
+          git worktree add -q --orphan -b dist-new "$RUNNER_TEMP/dist"
+          cd "$RUNNER_TEMP/dist"
+          cp "$GITHUB_WORKSPACE/gia_pha.zip" .
+          printf '%s\n' "# Gia Phả — latest build" "" \
+            "Written by publish.yml for installing from a link. Do not edit; every release replaces this branch." "" \
+            "- gia_pha.zip: $TAG" > README.md
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "dist: $TAG"
+          git push -f origin HEAD:dist
+          echo "### dist branch now serves $TAG" >> "$GITHUB_STEP_SUMMARY"
