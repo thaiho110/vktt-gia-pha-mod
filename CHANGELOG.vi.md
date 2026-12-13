@@ -9,6 +9,10 @@ Mọi thay đổi đáng kể của mod Gia Phả. Tạo tự động bởi `too
 
 - Mod Gia Phả: ghi lại đời từng kiếp khi đang chơi; kiếp mới có thể sinh vào dòng họ kiếp trước để lại (đổi họ, quê ở nhà họ); một món gia bảo cho kiếp ngay sau nếu sinh vào cùng họ; bảng Gia Phả với biên niên các kiếp đã kết thúc, cây gia tộc, chép văn bản và tải JSON (3d2beda)
 
+### Sửa lỗi
+
+- Don't bump the version again before the first release is tagged (#5) (7a41133)
+
 ### Thay đổi khác
 
 - Thiết kế và kế hoạch cho mod Gia Phả. (e301c31)
