@@ -8,7 +8,13 @@ import { safeHandler } from './src/core/actions.js';
 import { FEATURES } from './src/features/index.js';
 import { MOD_ID, VERSION } from './src/core/version.js';
 
-const guard = (label, fn) => { try { fn(); } catch (e) { logRecord(label + ' failed: ' + e); } };
+// Runs a feature hook; a thrown error or a rejected promise is logged, never passed to the game.
+const guard = (label, fn) => {
+  try {
+    const r = fn();
+    if (r && typeof r.then === 'function') r.then(null, (e) => logRecord(label + ' failed: ' + e));
+  } catch (e) { logRecord(label + ' failed: ' + e); }
+};
 
 function boot(tuTien, mod) {
   setEnv(tuTien, mod);
