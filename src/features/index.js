@@ -3,5 +3,6 @@
 import { recorderFeature } from './recorder.js';
 import { heirloomFeature } from './heirloom.js';
 import { birthFeature } from './birth.js';
+import { chronicleFeature } from './chronicle.js';
 
-export const FEATURES = [recorderFeature, birthFeature, heirloomFeature];
+export const FEATURES = [recorderFeature, chronicleFeature, birthFeature, heirloomFeature];

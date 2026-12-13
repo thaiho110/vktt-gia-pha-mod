@@ -64,6 +64,7 @@ test('accepting a birth renames, adds the heirloom once and records the family',
   assert.equal(rec.identity.bornInto, 'f1');
   assert.equal(rec.identity.name, 'Trần Minh');
   assert.equal(rec.familyId, 'f1');
+  assert.deepEqual(rec.received, { itemId: 'item.kiem_sat', name: 'Kiếm sắt' });
   assert.deepEqual(rec.entries.map((e) => e.text), run.log.map((e) => e.text), 'no duplicated log lines');
   assert.equal(await acceptBirth(cand), 'Kiếp này đã chọn rồi.', 'never twice');
   assert.equal(g.tt.state().run.nhanVat.tuiDo['item.kiem_sat'], 1);

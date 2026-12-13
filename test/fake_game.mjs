@@ -5,6 +5,7 @@ class El {
   append(...k) { this.children.push(...k.filter((x) => x !== null && x !== undefined)); }
   replaceChildren(...k) { this.children = [...k]; }
   addEventListener() {}
+  click() {}
   remove() {}
 }
 

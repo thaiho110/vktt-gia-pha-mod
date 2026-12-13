@@ -40,6 +40,7 @@ export function newLifeRecord(run, content, bornInto) {
     end: null,
     familyId: bornInto || null,
     heirloom: null,
+    received: null,
   };
 }
 

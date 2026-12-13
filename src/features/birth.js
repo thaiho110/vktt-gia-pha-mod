@@ -65,6 +65,7 @@ export async function acceptBirth(cand) {
     rec.familyId = familyId;
     rec.identity.name = after.nhanVat.ten;
     rec.identity.hometown = after.xuatPhat;
+    rec.received = heirloomId ? { itemId: heirloomId, name: pending.name } : null;
   });
   toast('Đã sinh vào ' + cand.name + '.');
   return '';
