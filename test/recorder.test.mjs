@@ -230,3 +230,25 @@ test('a broken state never throws', async () => {
   await r.onState({ run: { kiep: 1, log: 'not an array', npc: null, nhanVat: null } });
   await r.flush();
 });
+
+test('death attaches the family and leaves the heirloom', async () => {
+  const store = await createStore('memory');
+  const content = { items: new Map([['item.kiem_sat', { ten: 'Kiếm sắt', pham_cap: 1 }]]) };
+  const r = createRecorder({ store, content, schedule: () => 0, cancel: () => {} });
+  const run = baseRun();
+  run.nhanVat.tuiDo = { 'item.kiem_sat': 1 };
+  await r.onState({ run, meta: { kiep: 0 } });
+  const index = await store.get('save:s1');
+  index.mark = 'item.kiem_sat';
+  await store.put('save:s1', index);
+  const lineage = { surname: 'Lâm', kiep: 1, founder: 'Lâm Phong', slot: 'slot.a', size: 2, bestRealm: 1, names: ['Lâm Nhi'] };
+  await r.onState({ run: { ...run, ketThuc: { lyDo: 'het_tho', nam: 170 } }, meta: { kiep: 1, lineages: [lineage] } });
+  await r.idle();
+  const after = await store.get('save:s1');
+  assert.equal(after.families.f1.surname, 'Lâm');
+  assert.equal(after.pendingHeirloom.itemId, 'item.kiem_sat');
+  assert.equal(after.mark, null);
+  const life = await store.get('life:s1:1');
+  assert.equal(life.familyId, 'f1');
+  assert.equal(life.heirloom.itemId, 'item.kiem_sat');
+});

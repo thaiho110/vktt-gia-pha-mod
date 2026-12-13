@@ -7,6 +7,7 @@ import { logRecord, toast, gameModule } from '../core/env.js';
 import { createStore } from '../core/store.js';
 import { resolveSaveId } from '../core/profile.js';
 import { newLifeRecord, appendLog, snapshotOf, diffMilestones, updatePeople, finishLife, classify } from '../core/recorder.js';
+import { onDeath } from '../core/family.js';
 
 const PERSIST_MS = 5000;
 
@@ -95,7 +96,11 @@ export function createRecorder({ store, content, names, addressOf, schedule = se
     current.snap = snap;
     updatePeople(rec, run, addressOf);
     if (run.ketThuc) {
-      finishLife(rec, run, state.meta && state.meta.lineages);
+      const lineages = state.meta && state.meta.lineages;
+      finishLife(rec, run, lineages);
+      const index = (await store.get(saveKey(current.saveId))) || emptySaveIndex(current.saveId);
+      onDeath(index, rec, lineages, run.nhanVat, content);
+      await store.put(saveKey(current.saveId), index);
       await persistNow();
     } else {
       persistSoon();
