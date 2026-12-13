@@ -1,0 +1,11 @@
+id: gia_pha
+name: Gia Phả
+version: 0.2.0
+api_version: 1
+game_version: 0.3.3
+author: VKTT Modder
+description: >-
+  Gia Phả: các kiếp thành một dòng họ. Kiếp sau có thể sinh vào gia tộc kiếp trước để lại, mang theo một
+  món gia bảo. Mỗi kiếp được ghi chép lúc chơi; xem biên niên và gia phả sau khi kiếp kết thúc.
+  Không cộng chỉ số, không sửa mã game, không ghi vào save của game.
+script: main.js

@@ -1,0 +1,128 @@
+name: Release PR
+
+# Keeps the next release ready as pull requests, so no workflow ever pushes to beta or main:
+#   1. Every push to beta: work out the next version from the commits since the last release tag
+#      (feat → minor, "type!:" / BREAKING CHANGE → major, else patch) and keep ONE PR open,
+#      release/next → beta, that bumps the version and writes the changelogs.
+#   2. Once that PR is merged, beta is "ready": keep the promotion PR beta → main open.
+#   3. Merging the promotion PR publishes the release (publish.yml).
+# Workflow runs for PRs the bot opens or pushes wait for approval ("action_required"); the bot
+# approves them itself, so the PRs get their required checks.
+on:
+  push:
+    branches: [beta]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: release-pr
+  cancel-in-progress: true
+
+jobs:
+  release-pr:
+    name: Release PR
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Helper to approve the bot's PR checks
+        run: |
+          cat > "$RUNNER_TEMP/approve.sh" <<'SH'
+          # approve.sh <head branch>: approve the workflow runs of that branch's PR waiting for approval.
+          for i in $(seq 1 12); do
+            IDS=$(gh run list --branch "$1" --status action_required --json databaseId -q '.[].databaseId')
+            if [ -n "$IDS" ]; then
+              for id in $IDS; do gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/approve" > /dev/null && echo "approved run $id"; done
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::warning::No runs waiting for approval on $1. If the PR has no checks, approve them in the PR."
+          SH
+      - uses: actions/checkout@v7
+        with:
+          ref: beta
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Work out the next release
+        id: prep
+        run: |
+          git fetch --tags --force
+          set +e
+          VERSION=$(node tools/bump_version.mjs auto) # stdout is only the version; no pipe, so $? is node's
+          CODE=$?
+          set -e
+          if [ "$CODE" = 2 ]; then echo "state=none" >> "$GITHUB_OUTPUT"; echo "Nothing to release."; exit 0; fi
+          [ "$CODE" = 0 ] || exit "$CODE"
+          # Keep the date of a section that is already written, so re-runs don't open a PR just for the date.
+          DATE=$(sed -n "s/^## ${VERSION//./\\.} — \([0-9-]*\).*/\1/p" CHANGELOG.md | head -n 1)
+          node tools/changelog.mjs "$VERSION" ${DATE:+--date "$DATE"}
+          npm run check
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [ -z "$(git status --porcelain)" ]; then echo "state=ready" >> "$GITHUB_OUTPUT"; else echo "state=prep" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Open or update the release PR (release/next → beta)
+        if: steps.prep.outputs.state == 'prep'
+        env:
+          VERSION: ${{ steps.prep.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B release/next
+          git add -A
+          git commit -q -m "chore(release): v$VERSION"
+          git push -f origin release/next
+          {
+            echo "Prepares **v$VERSION**: bumps the version and writes the changelogs from the commits on \`beta\` since the last release."
+            echo
+            echo "Merge it (squash is fine). Then a PR \`beta → main\` opens; merging that one publishes v$VERSION."
+            echo "This PR is rewritten on every push to \`beta\`; don't commit to it."
+            echo
+            echo "---"
+            echo
+            cat "docs/releases/v$VERSION.md"
+          } > "$RUNNER_TEMP/body.md"
+          PR=$(gh pr list --head release/next --base beta --state open --json number -q '.[0].number')
+          if [ -n "$PR" ]; then
+            gh pr edit "$PR" --title "chore(release): v$VERSION" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base beta --head release/next --title "chore(release): v$VERSION" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          bash "$RUNNER_TEMP/approve.sh" release/next
+          # A promotion PR opened before these commits would publish without them: close it until beta is ready again.
+          PROMO=$(gh pr list --head beta --base main --state open --json number -q '.[0].number')
+          if [ -n "$PROMO" ]; then
+            gh pr close "$PROMO" --comment "New commits on beta: merge the release PR (release/next → beta) first; a new promotion PR opens after that."
+          fi
+          echo "### Release PR for v$VERSION updated" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update the promotion PR (beta → main)
+        if: steps.prep.outputs.state == 'ready'
+        env:
+          VERSION: ${{ steps.prep.outputs.version }}
+        run: |
+          {
+            echo "Publishes **v$VERSION**: merging tags v$VERSION on \`main\` and creates the GitHub release with \`gia_pha.zip\`."
+            echo
+            echo "**Merge with \"Create a merge commit\"** (squash or rebase would split main from beta)."
+            echo
+            echo "---"
+            echo
+            cat "docs/releases/v$VERSION.md"
+          } > "$RUNNER_TEMP/body.md"
+          PR=$(gh pr list --head beta --base main --state open --json number -q '.[0].number')
+          if [ -n "$PR" ]; then
+            gh pr edit "$PR" --title "Release v$VERSION" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base main --head beta --title "Release v$VERSION" --body-file "$RUNNER_TEMP/body.md"
+            bash "$RUNNER_TEMP/approve.sh" beta
+          fi
+          echo "### Promotion PR for v$VERSION is open" >> "$GITHUB_STEP_SUMMARY"
