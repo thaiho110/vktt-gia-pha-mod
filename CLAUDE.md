@@ -17,7 +17,7 @@ Plan: `docs/superpowers/plans/2026-12-13-family-saga.md`.
 
 - `npm test` — check + unit tests with coverage + smoke. Must pass before every commit.
 - `npm run coverage` — unit tests with Node's built-in coverage; fails under lines 95 %, branches 75 %,
-  functions 90 % (`test/` excluded). Writes `lcov.info` (git-ignored). `npm run unit` runs the tests without it.
+  functions 90 % (`test/`, `tools/` excluded). Writes `lcov.info` (git-ignored). `npm run unit` runs the tests without it.
 - New code comes with tests; raise the thresholds when coverage goes up, never lower them to make a change pass.
 - `npm run build` — `gia_pha.zip` to import in the game.
 - `DEV_PORT=<port> npm run dev` — push the mod into a game tab opened with remote debugging.
@@ -36,3 +36,19 @@ Plan: `docs/superpowers/plans/2026-12-13-family-saga.md`.
   every 5 s and on death.
 - UI text in Vietnamese, built with the game kit.
 - Conventional Commits, with a `Vi: …` line in the body.
+
+## Branches and releases
+
+- `beta` is the default branch and takes every PR. `main` is the release branch: it only takes the
+  `beta → main` PR, merged with a merge commit. Neither accepts direct pushes.
+- PR titles and commit subjects follow Conventional Commits: `feat:` → minor, `fix:`/other → patch,
+  `type!:` or `BREAKING CHANGE` → major. A `Release-As: X.Y.Z` body line pins the version. The `Vi: …` line is
+  the Vietnamese changelog text.
+- Release flow (same as the Trainer): pushes to beta keep a `chore(release): vX` PR (release/next → beta) open
+  (`.github/workflows/release-pr.yml`: `tools/bump_version.mjs auto`, `tools/changelog.mjs` writes `CHANGELOG.md`,
+  `CHANGELOG.vi.md`, `docs/releases/vX.md`); once merged, a `Release vX` PR (beta → main) opens; merging it tags vX
+  and publishes the GitHub release with `gia_pha.zip` (`publish.yml`). Never bump versions or edit the changelogs
+  by hand.
+- `publish.yml` also rewrites the `dist` branch (orphan, force-push) with the highest release's `gia_pha.zip`, for
+  "Cài từ link" in the game's Mods menu; the game's own "Kiểm bản mới" button then finds updates. The mod has no
+  updater of its own.

@@ -35,7 +35,8 @@ kiếp trước và mang theo một món gia bảo.
 Bảng 📜 Gia Phả → **Xuất** → **Tải JSON** (các kiếp đã kết thúc và cây gia tộc), hoặc **Chép văn bản** để đọc như
 một câu chuyện. Xóa dữ liệu trình duyệt sẽ xóa luôn gia phả.
 
-**Cài đặt:** tải `gia_pha.zip` → trong game mở **Cấu hình → Mods** → cài tệp zip → bật mod.
+**Cài đặt:** tải `gia_pha.zip` ở [Releases](https://github.com/thaiho110/vktt-gia-pha-mod/releases) → trong game mở **Cấu hình → Mods** → cài tệp zip → bật mod.
+Hoặc **Cài từ link** với `https://raw.githubusercontent.com/thaiho110/vktt-gia-pha-mod/dist/gia_pha.zip`: nút **Kiểm bản mới** của game sẽ tìm bản mới.
 
 ## English
 
@@ -55,7 +56,8 @@ Not a cheat: no cultivation, stats, money, techniques or recipes carry over. It 
 data lives in the browser's IndexedDB `gia_pha`), only records lives played with the mod, and works alongside the
 Trainer and Hỗ Trợ Tân Thủ. Back up from **📜 Gia Phả → Xuất → Tải JSON**.
 
-Install: download `gia_pha.zip` → **Settings → Mods** in the game → install the zip → enable the mod.
+Install: download `gia_pha.zip` from [Releases](https://github.com/thaiho110/vktt-gia-pha-mod/releases) → **Settings → Mods** in the game → install the zip → enable the mod.
+Or install from link with `https://raw.githubusercontent.com/thaiho110/vktt-gia-pha-mod/dist/gia_pha.zip`: the game's own update check then finds new versions.
 
 Development: `npm install`, `npm test` (static check, unit tests with coverage minimums, smoke test), `npm run build`.
 See `CLAUDE.md`.
