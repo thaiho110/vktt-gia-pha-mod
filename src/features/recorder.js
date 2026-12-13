@@ -118,6 +118,8 @@ export function createRecorder({ store, content, names, addressOf, schedule = se
     },
     getCurrent: () => current,
     store,
+    /** Change the life being recorded (in queue order) and write it. edit(rec) mutates it. */
+    editCurrent: (edit) => enqueue(async () => { if (current) { edit(current.rec); await persistNow(); } }),
     /** Write now (death, page hide); resolves when every queued step is done. */
     flush: () => enqueue(persistNow),
     idle: () => queue,
@@ -126,6 +128,13 @@ export function createRecorder({ store, content, names, addressOf, schedule = se
 
 // ---- in the game -----------------------------------------------------------------------
 let active = null;
+let markReady;
+const readyPromise = new Promise((res) => { markReady = res; });
+
+/** Resolves with the recorder once ready() has made it (or a test set one). */
+export function whenRecorder() {
+  return active ? Promise.resolve(active) : readyPromise;
+}
 
 /** The life being recorded: { saveId, rec, snap } or null. */
 export function getCurrent() {
@@ -140,6 +149,7 @@ export function getRecorder() {
 /** Tests only: use this recorder instead of the one ready() makes. */
 export function setRecorder(r) {
   active = r;
+  markReady(r);
 }
 
 /** The SaveIndex of the save being recorded, or null. */
@@ -196,6 +206,7 @@ export const recorderFeature = {
       },
     });
     active = createRecorder({ store, content: tt.content, names: gameNames(tt), addressOf: gameAddress(tt) });
+    markReady(active);
     tt.subscribe((s) => { try { active.onState(s); } catch (e) { logRecord('recorder watch failed: ' + e); } });
     try { active.onState(tt.state()); } catch (e) { logRecord('recorder start failed: ' + e); }
     if (typeof window !== 'undefined' && window.addEventListener) {

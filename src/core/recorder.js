@@ -26,7 +26,7 @@ export function newLifeRecord(run, content, bornInto) {
     identity: {
       name: str(nv.ten),
       gender: str(nv.gioiTinh) || 'nam',
-      origin: nameOf(c.origins, str(nv.xuatThan)),
+      origin: str(nv.xuatThan) ? nameOf(c.origins, 'origin.' + nv.xuatThan).replace(/^origin\./, '') : '',
       hometown: str(r.xuatPhat),
       birthYear: num(r.nam) - num(nv.tuoi),
       root: [str(lc.pham), ...(Array.isArray(lc.he) ? lc.he : [])].filter(Boolean).join(' '),

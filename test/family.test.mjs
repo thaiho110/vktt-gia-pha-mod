@@ -140,3 +140,22 @@ test('familyTree orders generations by kiep and marks unfinished lives', () => {
   ]);
   assert.equal(tree.ancestorUnknown, false);
 });
+
+test('candidateFamilies shows one entry per recorded family, the newest lineage', () => {
+  const index = emptySaveIndex('s1');
+  onDeath(index, rec(1, 'Trần Một'), [clan(1, 'Trần Một')], {}, content);
+  onDeath(index, rec(2, 'Trần Hai', 'f1'), [clan(2, 'Trần Hai'), clan(1, 'Trần Một')], {}, content);
+  const run = {
+    kiep: 3,
+    lineageSeeds: [{ ...clan(2, 'Trần Hai'), slot: 'slot.new' }, clan(1, 'Trần Một')],
+    factionOverlay: {
+      a: { kind: 'clan', name: 'Trần gia', origin: 'lineage', lineage: 0, slot: 'slot.new' },
+      b: { kind: 'clan', name: 'Trần gia', origin: 'lineage', lineage: 1, slot: 'slot.old' },
+    },
+  };
+  const list = candidateFamilies(run, index);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].familyId, 'f1');
+  assert.equal(list[0].home, 'slot.new');
+  assert.equal(list[0].founderName, 'Trần Một', 'the family founder, not the latest lineage founder');
+});

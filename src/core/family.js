@@ -76,13 +76,18 @@ export function candidateFamilies(run, index) {
     const known = Object.values(families(index)).find((fam) => fam.surname === seed.surname && (fam.lives || []).includes(seed.kiep));
     const familyId = known ? known.id : null;
     const pending = isObj(index) ? index.pendingHeirloom : null;
+    // Each death of a family member leaves its own lineage (and the game spawns each): show the family once,
+    // at its newest lineage.
+    const same = familyId ? out.findIndex((c) => c.familyId === familyId) : -1;
+    if (same >= 0 && out[same].lineageKiep >= seed.kiep) return;
+    if (same >= 0) out.splice(same, 1);
     out.push({
       familyId,
       factionKey,
       name: f.name || seed.name || (seed.surname + ' gia'),
       surname: seed.surname,
-      founderName: seed.founder || '',
-      founderKiep: seed.kiep,
+      founderName: (known && known.founderName) || seed.founder || '',
+      lineageKiep: seed.kiep,
       home: f.slot || seed.slot || '',
       size: Number(seed.size) || 0,
       bestRealm: Number(seed.bestRealm) || 0,
@@ -97,7 +102,7 @@ export function candidateFamilies(run, index) {
 export function adoptCandidate(index, cand) {
   if (cand.familyId && families(index)[cand.familyId]) return cand.familyId;
   const id = nextId(index);
-  const fam = ensureFamily(index, id, { surname: cand.surname, name: cand.name, kiep: cand.founderKiep, founder: cand.founderName, slot: cand.home }, { ancestorUnknown: true });
+  const fam = ensureFamily(index, id, { surname: cand.surname, name: cand.name, kiep: cand.lineageKiep, founder: cand.founderName, slot: cand.home }, { ancestorUnknown: true });
   fam.members = addUnique(fam.members, cand.members || []);
   return id;
 }

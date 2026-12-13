@@ -12,7 +12,7 @@ function baseRun(over = {}) {
   return {
     kiep: 1, nam: 100, namBatDau: 100, xuatPhat: 'slot.a', ketThuc: undefined, log: [], npc: {}, flags: {},
     family: { members: [] }, grudges: [],
-    nhanVat: { ten: 'Lâm Phong', gioiTinh: 'nam', xuatThan: 'origin.nong_dan', tuoi: 16, canhGioi: 0, tieuCanhGioi: 0, linhCan: { pham: 'song', he: ['kim', 'moc'] }, theChat: 'the_chat.pham_the', nghe: {} },
+    nhanVat: { ten: 'Lâm Phong', gioiTinh: 'nam', xuatThan: 'nong_dan', tuoi: 16, canhGioi: 0, tieuCanhGioi: 0, linhCan: { pham: 'song', he: ['kim', 'moc'] }, theChat: 'the_chat.pham_the', nghe: {} },
     ...over,
   };
 }
