@@ -3,6 +3,12 @@
 Mọi thay đổi đáng kể của mod Gia Phả. Tạo tự động bởi `tools/changelog.mjs` mỗi lần phát hành.
 [English](CHANGELOG.md)
 
+## 0.2.1 — 2026-12-17
+
+### Sửa lỗi
+
+- Bản cài từ tệp zip giờ tự gắn link cài đặt, nên menu Mods có nút "Kiểm bản mới" (hiện sau lần tải lại trang kế tiếp). (8c8eef5)
+
 ## 0.2.0 — 2026-12-13
 
 ### Tính năng mới

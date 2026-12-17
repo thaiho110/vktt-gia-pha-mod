@@ -1,6 +1,6 @@
 {
   "name": "gia-pha",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Gia Phả family saga mod for Vạn Kiếp Tu Tiên (dev tooling only; the mod itself has no dependencies).",
   "type": "module",
