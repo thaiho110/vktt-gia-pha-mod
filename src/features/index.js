@@ -4,5 +4,6 @@ import { recorderFeature } from './recorder.js';
 import { heirloomFeature } from './heirloom.js';
 import { birthFeature } from './birth.js';
 import { chronicleFeature } from './chronicle.js';
+import { linkFeature } from './link.js';
 
-export const FEATURES = [recorderFeature, chronicleFeature, birthFeature, heirloomFeature];
+export const FEATURES = [recorderFeature, chronicleFeature, birthFeature, heirloomFeature, linkFeature];
