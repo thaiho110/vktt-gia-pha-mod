@@ -28,7 +28,9 @@ Plan: `docs/superpowers/plans/2026-12-13-family-saga.md`.
 - Never call `__tuTienPatch`, never replace a game function, never write `state.meta`. Read `meta.lineages`,
   `meta.lifeCards`, `meta.chuyenKiepTruoc` only.
 - State changes only inside `gp*` action handlers (mutate `env.run`, return `'khong_tick'` via `safeHandler`).
-- Never touch other mods' code or the game's save. The mod's own data lives in IndexedDB `gia_pha`.
+- Never touch other mods' code or the game's save. The mod's own data lives in IndexedDB `gia_pha`. One exception
+  outside it: `src/core/link.js` sets `source`/`url` of this mod's own record in the game's mod store
+  (`tu-tien-mods`) when it has no link, so a copy installed from a file gets the game's update button.
 - No inheritance of stats, cultivation, money, techniques or recipes. The heirloom is the only carried item: one
   unit, game-own items only, only for the very next life and only if born into its family.
 - A life's chronicle is shown only after it ended (or is marked unfinished).

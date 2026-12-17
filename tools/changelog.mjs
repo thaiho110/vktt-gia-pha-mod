@@ -120,11 +120,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     '',
     '**Cài đặt:** tải `gia_pha.zip` bên dưới → trong game mở **Cấu hình → Mods** → cài tệp zip → bật mod.',
     '',
+    'Hoặc chọn **Cài từ link** và dán: `https://raw.githubusercontent.com/thaiho110/vktt-gia-pha-mod/dist/gia_pha.zip`',
+    '',
     '## English',
     '',
     en.split('\n').slice(2).join('\n').replace(/^### /gm, '#### ').trim(),
     '',
     '**Install:** download `gia_pha.zip` below → in the game open **Settings → Mods** → install the zip → enable the mod.',
+    '',
+    'Or choose **Cài từ link** (install from link) and paste: `https://raw.githubusercontent.com/thaiho110/vktt-gia-pha-mod/dist/gia_pha.zip`',
     '',
   ].join('\n'));
   console.error(`v${version}: ${entries.length} entries since ${since || 'the start'}`);

@@ -37,6 +37,7 @@ một câu chuyện. Xóa dữ liệu trình duyệt sẽ xóa luôn gia phả.
 
 **Cài đặt:** tải `gia_pha.zip` ở [Releases](https://github.com/thaiho110/vktt-gia-pha-mod/releases) → trong game mở **Cấu hình → Mods** → cài tệp zip → bật mod.
 Hoặc **Cài từ link** với `https://raw.githubusercontent.com/thaiho110/vktt-gia-pha-mod/dist/gia_pha.zip`: nút **Kiểm bản mới** của game sẽ tìm bản mới.
+Bản cài từ tệp cũng tự gắn link này khi mod chạy (nút hiện sau lần tải lại trang kế tiếp).
 
 ## English
 
@@ -58,6 +59,7 @@ Trainer and Hỗ Trợ Tân Thủ. Back up from **📜 Gia Phả → Xuất → 
 
 Install: download `gia_pha.zip` from [Releases](https://github.com/thaiho110/vktt-gia-pha-mod/releases) → **Settings → Mods** in the game → install the zip → enable the mod.
 Or install from link with `https://raw.githubusercontent.com/thaiho110/vktt-gia-pha-mod/dist/gia_pha.zip`: the game's own update check then finds new versions.
+A copy installed from the zip gets this link by itself when the mod runs (the button shows after the next page reload).
 
 Development: `npm install`, `npm test` (static check, unit tests with coverage minimums, smoke test), `npm run build`.
 See `CLAUDE.md`.
