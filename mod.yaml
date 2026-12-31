@@ -2,7 +2,7 @@ id: gia_pha
 name: Gia Phả
 version: 0.2.1
 api_version: 1
-game_version: 0.3.3
+game_version: 0.3.6
 author: VKTT Modder
 description: >-
   Gia Phả: các kiếp thành một dòng họ. Kiếp sau có thể sinh vào gia tộc kiếp trước để lại, mang theo một
