@@ -3,6 +3,12 @@
 Mọi thay đổi đáng kể của mod Gia Phả. Tạo tự động bởi `tools/changelog.mjs` mỗi lần phát hành.
 [English](CHANGELOG.md)
 
+## 0.2.2 — 2026-12-31
+
+### Sửa lỗi
+
+- Update for game 0.3.6 (#11) (f725c2e)
+
 ## 0.2.1 — 2026-12-17
 
 ### Sửa lỗi
